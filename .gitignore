@@ -1,0 +1,13 @@
+# [보안 경고] Public 저장소에 API 키나 .env 파일을 절대 커밋하지 마세요.
+# 강사 제공 Azure AI 공용 키는 VS Code BYOK 설정 및 GitHub Secrets 전용으로만 사용합니다.
+.env
+.env.*
+*.key
+*.pem
+
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.DS_Store

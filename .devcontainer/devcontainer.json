@@ -1,0 +1,17 @@
+{
+  "name": "MS AI Engineer Lab (Python 3.12 + Azure CLI)",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "features": {
+    "ghcr.io/devcontainers/features/azure-cli:1": {}
+  },
+  "postCreateCommand": "pip install -e '.[dev]' || pip install pytest",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "github.copilot",
+        "github.copilot-chat",
+        "ms-python.python"
+      ]
+    }
+  }
+}

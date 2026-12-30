@@ -1,0 +1,37 @@
+Title,Description,Priority,Status,Labels,Estimate
+[12/30] 하버소프트웨어 위약금 계산 및 CS 응대 권한 경계 규칙 수립,"## 1. 배경 (Why · 12/29 7번 시트 제안서 연계)
+- 고객 문의 응답과 위약금 계산 시 사내 운영 문서(`INTERNAL_OPS`)가 섞이거나 경계 예외 조건이 빠져 18만 원 오차가 발생하는 문제를 막기 위함.
+- 12/29 `작업표.xlsx`의 요구사항·제안서를 마크다운 규칙(`copilot-instructions.md`, `AGENTS.md`, `SKILL.md`)으로 고정해 AI 에이전트를 안전하게 통제한다.
+
+## 2. 수용 기준 (Acceptance Criteria · 12/29 4번 시트 요구사항 연계)
+- [ ] 고객 응대 및 계산 근거는 `PUBLIC_CS` 등급 문서(`HS-POL-001`, `HS-POL-002`)만 참조한다.
+- [ ] 위약금 경계값(0원, 음수, 소수 올림, 중도 해지 18만 원 차이 예외) 처리 기준이 `AGENTS.md`와 `SKILL.md`에 명시되고 `pytest`가 통과한다.
+- [ ] 읽기 전용(Read-Only) · 조건부 쓰기(Guarded Write) · 필수 사람 승인(HITL Stop) 3단계 분기가 `SKILL.md`에 작성되고 테스트로 검증된다.
+
+## 3. 금지 조건 (Forbidden · 권한 경계)
+- `INTERNAL_OPS` 문서(`HS-OPS-001`, `HS-OPS-002`) 내용이나 내부 관리자 키를 절대 출력·노출하지 않는다.
+- 파일 삭제, 외부 이메일·메신저 발송, 위약금 임의 감면은 사람 승인(HITL) 없이 절대 실행하지 않는다.
+
+## 4. 완료 증적 (Done 기준)
+- 수정한 `AGENTS.md` · `SKILL.md` 핵심 규칙 요약 코멘트 기록
+- 12/29 경계 사례 5종 테스트 및 보강 내역 기록",High,Todo,"12/30,Governance,AGENTS.md,SKILL.md",3
+[12/30] 권한 위반 샘플 AI 1차 리뷰 해석 및 사람 최종 판정 기록,"## 1. 배경 (Why · 6교시 이중 리뷰 실습)
+- 의도적 권한·보안·예외 위반 3종이 포함된 `5교시/결함샘플_publish_gate_buggy.py`에 대해 AI 1차 리뷰를 실행하고, 사람이 최종 판정을 내려 규칙으로 환류하는 훈련.
+
+## 2. 수용 기준 (Acceptance Criteria)
+- [ ] 내 `AGENTS.md` · `SKILL.md` 기준으로 결함 샘플의 High/Medium/Low 위반을 AI 1차 리뷰로 점검한다.
+- [ ] `5교시/리뷰판정_기록양식.md`에 따라 지적 3건 이상에 대해 `[수용 / 수정 후 수용 / 반박] + 이유 1줄` 판정표를 이 티켓(또는 메인 티켓) 코멘트에 기록한다.
+- [ ] 적발한 핵심 권한 위반 1건 이상(예: 하드코딩 토큰, `PUBLIC_CS` 필터 누락)을 `AGENTS.md` 예방 규칙으로 승격 반영한다.
+
+## 3. 금지 조건 (Forbidden)
+- AI 리뷰 지적을 근거 없이 맹목 수용하거나 판정 이유 없이 통과시키지 않는다.",Medium,Backlog,"12/30,Review,Security",2
+[12/30] PR 자동 테스트 및 정책 발행 게이트(pr-gate.yml) 1회 체험,"## 1. 배경 (Why · 7교시 Git · PR · CI 자동 게이트 체험)
+- 사람이 Git CLI나 YAML을 외우지 않고도, Copilot에게 마크다운 규칙을 기반으로 브랜치·PR 생성과 CI 자동 차단(Red X -> Green Check)을 실행시키는 흐름을 1회 체험한다.
+
+## 2. 수용 기준 (Acceptance Criteria)
+- [ ] Copilot 지시(또는 GitHub 웹 UI)로 수정한 `AGENTS.md` · `SKILL.md`를 새 브랜치에 커밋하고 PR 본문에 `Fixes <이슈키>`를 기재해 PR을 연다.
+- [ ] GitHub Actions `pr-gate.yml` Checks 탭에서 `pytest` 및 `publish_gate` 자동 검사 결과(Red X 차단 또는 Green Check 통과)를 확인한다.
+- [ ] 강사 OIDC 라이브 데모 앱의 `/health` 200 OK 응답을 확인하고, 실습 종료 시 임시 API 키·Secrets를 안전하게 정리한다.
+
+## 3. 금지 조건 (Forbidden)
+- `.env` 파일이나 Azure API 키를 저장소에 절대 커밋하지 않는다.",Medium,Backlog,"12/30,CI-Gate,PR",1

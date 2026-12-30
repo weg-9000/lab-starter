@@ -1,0 +1,84 @@
+name: Harbor AI PR Code Review (Azure AI)
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  ai-review:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Collect PR diff
+        id: diff
+        run: |
+          git diff origin/${{ github.base_ref }}...HEAD -- ':!*.lock' ':!*.webp' ':!*.png' > pr.diff
+          head -c 24000 pr.diff > pr_trimmed.diff
+
+      - name: Request Azure AI review & post PR comment
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          AZURE_AI_API_KEY: ${{ secrets.AZURE_AI_API_KEY }}
+          AZURE_AI_ENDPOINT: ${{ secrets.AZURE_AI_ENDPOINT }}
+          AZURE_AI_MODEL: ${{ vars.AZURE_AI_MODEL || 'gpt-4.1-mini' }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          python3 - << 'PY'
+          import json, os, subprocess, urllib.request
+
+          api_key = os.environ.get("AZURE_AI_API_KEY", "").strip()
+          endpoint = os.environ.get("AZURE_AI_ENDPOINT", "").strip().rstrip("/")
+          model = os.environ.get("AZURE_AI_MODEL", "gpt-4.1-mini").strip()
+          pr_num = os.environ["PR_NUMBER"]
+
+          with open("pr_trimmed.diff", "r", encoding="utf-8", errors="ignore") as f:
+              diff_text = f.read().strip()
+
+          if not diff_text:
+              body = "### Azure AI PR 1차 스크리닝\n변경된 코드 Diff가 없어 리뷰를 건너뛰었습니다."
+          elif not api_key or not endpoint:
+              body = (
+                  "### Azure AI PR 1차 스크리닝 (설정 대기)\n"
+                  "저장소 Settings > Secrets에 `AZURE_AI_API_KEY`와 `AZURE_AI_ENDPOINT`를 등록하면 "
+                  "PR마다 자동 AI 리뷰 코멘트가 게시됩니다."
+              )
+          else:
+              url = f"{endpoint}/openai/deployments/{model}/chat/completions?api-version=2024-10-21"
+              payload = {
+                  "temperature": 0.1,
+                  "messages": [
+                      {
+                          "role": "system",
+                          "content": (
+                              "너는 하버소프트웨어(Harbor Software)의 시니어 코드 리뷰어다. "
+                              "주어진 PR Diff에서 (1) 하드코딩 시크릿 및 PUBLIC_CS/INTERNAL_OPS 권한 경계 위반, "
+                              "(2) None/0/음수 경계 예외 누락, (3) 불필요한 중첩 루프·가독성 문제를 "
+                              "심각도(High/Medium/Low)와 파일·라인 기준으로 간결한 한국어 마크다운 표로 정리하라."
+                          ),
+                      },
+                      {"role": "user", "content": f"PR Diff:\n```diff\n{diff_text}\n```"},
+                  ],
+              }
+              req = urllib.request.Request(
+                  url,
+                  data=json.dumps(payload).encode("utf-8"),
+                  headers={"Content-Type": "application/json", "api-key": api_key},
+                  method="POST",
+              )
+              with urllib.request.urlopen(req, timeout=45) as resp:
+                  res = json.loads(resp.read().decode("utf-8"))
+              review_md = res["choices"][0]["message"]["content"]
+              body = f"### Azure AI PR 1차 스크리닝 (`{model}`)\n\n{review_md}\n\n> 최종 설계 적합성과 병합 승인은 사람 리뷰어가 확정합니다."
+
+          with open("review_comment.md", "w", encoding="utf-8") as f:
+              f.write(body)
+          subprocess.run(["gh", "pr", "comment", pr_num, "--body-file", "review_comment.md"], check=True)
+          PY
